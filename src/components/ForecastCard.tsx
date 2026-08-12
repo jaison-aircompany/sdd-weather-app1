@@ -1,28 +1,44 @@
-import type { ForecastDay, Unit } from '../types/weather';
+import { formatDayLabel } from '../lib/format';
 import { formatTemperature } from '../lib/temperature';
-import { getWeatherIcon, getWeatherLabel } from '../lib/weatherCodes';
-import { getDayLabel, getShortDate } from '../lib/format';
+import { getWeatherCodeMeta } from '../lib/weatherCodes';
+import type { ForecastDay, Unit } from '../types/weather';
 
 interface ForecastCardProps {
   day: ForecastDay;
-  index: number;
   unit: Unit;
 }
 
-/** Card de um dia da previsão. */
-export default function ForecastCard({ day, index, unit }: ForecastCardProps) {
+export default function ForecastCard({ day, unit }: ForecastCardProps) {
+  const { icon } = getWeatherCodeMeta(day.weatherCode);
+  const label = day.weatherLabel || getWeatherCodeMeta(day.weatherCode).label;
+  const dayLabel = formatDayLabel(day.date);
+
   return (
-    <li className="flex flex-col items-center gap-2 rounded-xl border border-white/10 bg-white/5 p-4 text-center backdrop-blur-md">
-      <p className="font-semibold">{getDayLabel(day.date, index)}</p>
-      <p className="text-xs text-white/50">{getShortDate(day.date)}</p>
-      <span aria-hidden="true" className="text-3xl" title={getWeatherLabel(day.weatherCode)}>
-        {getWeatherIcon(day.weatherCode)}
+    <article
+      aria-label={`Previsão para ${dayLabel}: ${label}`}
+      className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-4 shadow-glass backdrop-blur-md"
+    >
+      <p className="text-xs font-semibold uppercase tracking-widest text-white/60">{dayLabel}</p>
+
+      <span className="text-3xl leading-none" aria-hidden="true">
+        {icon}
       </span>
-      <p className="text-sm">
-        <span className="font-semibold">{formatTemperature(day.max, unit)}</span>{' '}
-        <span className="text-white/50">{formatTemperature(day.min, unit)}</span>
+
+      <p className="sr-only">{label}</p>
+
+      <div className="flex w-full justify-between gap-1 text-sm font-semibold">
+        <span className="text-sun">{formatTemperature(day.temperatureMax, unit)}</span>
+        <span className="text-white/50">{formatTemperature(day.temperatureMin, unit)}</span>
+      </div>
+
+      <p className="flex items-center gap-1 text-xs text-white/60">
+        <span aria-hidden="true">💧</span>
+        <span>
+          {day.precipitationProbability != null
+            ? `${Math.round(day.precipitationProbability)}%`
+            : `${day.precipitation.toFixed(1)} mm`}
+        </span>
       </p>
-      <p className="text-xs text-accent-400">💧 {day.precipitationProbability}%</p>
-    </li>
+    </article>
   );
 }
